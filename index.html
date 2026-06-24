@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>מחשבון חניוני Green Parking</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f4; text-align: center; padding: 20px; }
+        .card { background: white; max-width: 450px; margin: auto; padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border-top: 10px solid #2e7d32; }
+        h2 { color: #2e7d32; margin-bottom: 20px; }
+        label { display: block; text-align: right; margin-bottom: 5px; font-weight: bold; }
+        select, input { width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; box-sizing: border-box; }
+        button { background-color: #2e7d32; color: white; border: none; padding: 15px; border-radius: 8px; cursor: pointer; font-size: 18px; width: 100%; transition: background 0.3s; }
+        button:hover { background-color: #1b5e20; }
+        #result { margin-top: 25px; font-size: 24px; font-weight: bold; color: #333; border-top: 1px solid #eee; padding-top: 15px; }
+        .details { font-size: 14px; color: #666; margin-top: 15px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>מחשבון חניה - Green Parking</h2>
+    
+    <label for="parkingLot">בחר חניון:</label>
+    <select id="parkingLot">
+        <option value="bazarno">חניון בזרנו ר"ג</option>
+        <option value="beit_gaon">חניון בית גאון ת"א</option>
+    </select>
+
+    <label for="entryTime">מועד כניסה:</label>
+    <input type="datetime-local" id="entryTime">
+    
+    <button onclick="calculatePrice()">חשב מחיר לתשלום</button>
+    
+    <div id="result"></div>
+    <div class="details" id="explanation"></div>
+</div>
+
+<script>
+    function calculatePrice() {
+        const lot = document.getElementById('parkingLot').value;
+        const entryValue = document.getElementById('entryTime').value;
+        
+        if (!entryValue) {
+            alert("אנא בחר תאריך ושעה");
+            return;
+        }
+
+        const entry = new Date(entryValue);
+        const now = new Date();
+        
+        if (entry >= now) {
+            document.getElementById('result').innerText = "זמן הכניסה חייב להיות בעבר";
+            return;
+        }
+
+        let totalCost = 0;
+        let currentTime = new Date(entry);
+
+        while (currentTime < now) {
+            // קביעת סוף ה"יום" הנוכחי (06:00 בבוקר למחרת)
+            let endOfDay = new Date(currentTime);
+            if (endOfDay.getHours() >= 6) {
+                endOfDay.setDate(endOfDay.getDate() + 1);
+            }
+            endOfDay.setHours(6, 0, 0, 0);
+            
+            let segmentEnd = now < endOfDay ? now : endOfDay;
+            let durationMin = Math.ceil((segmentEnd - currentTime) / (1000 * 60));
+
+            if (durationMin > 0) {
+                let segmentCost = 0;
+                let dailyMax = 0;
+                let extraQuarterPrice = 0;
+
+                if (lot === 'bazarno') {
+                    // הגדרות חניון בזרנו [1]
+                    dailyMax = 67;
+                    extraQuarterPrice = 7;
+                } else {
+                    // הגדרות חניון בית גאון [2]
+                    extraQuarterPrice = 6;
+                    // בדיקה אם מדובר בשישי או שבת עבור תעריף מוזל
+                    const day = currentTime.getDay(); // 5 = שישי, 6 = שבת
+                    dailyMax = (day === 5 || day === 6) ? 40 : 64;
+                }
+
+                // חישוב שעתי
+                if (durationMin <= 60) {
+                    segmentCost = 18;
+                } else {
+                    segmentCost = 18 + Math.ceil((durationMin - 60) / 15) * extraQuarterPrice;
+                }
+                
+                totalCost += Math.min(segmentCost, dailyMax);
+            }
+            currentTime = endOfDay;
+        }
+
+        document.getElementById('result').innerText = "סה\"כ לתשלום: " + totalCost + " ₪";
+        
+        let info = lot === 'bazarno' ? 
+            "חניון בזרנו: 18 ₪ שעה ראשונה, 7 ₪ לכל רבע שעה, מקסימום יומי 67 ₪." :
+            "חניון בית גאון: 18 ₪ שעה ראשונה, 6 ₪ לכל רבע שעה. מקסימום יומי 64 ₪ (40 ₪ בשישי-שבת).";
+        
+        document.getElementById('explanation').innerText = info + " יום חניה מסתיים ב-06:00 בבוקר.";
+    }
+</script>
+
+</body>
+</html>
